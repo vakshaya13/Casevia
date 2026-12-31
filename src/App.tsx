@@ -38,11 +38,14 @@ import { SafetyResourcesView } from './views/SafetyResourcesView';
 import { ReportsView } from './views/ReportsView';
 import { AccessDeniedCard, AdminUsersView } from './views/AdminUsersView';
 import { LoginView } from './views/LoginView';
+import { SplashScreen } from './components/ui/SplashScreen';
+import { OnboardingView } from './views/OnboardingView';
 import { AuthSession, clearSession, loadActiveSession } from './utils/auth';
 import { canAccessModule } from './utils/rbac';
 
 const STORAGE_KEY = 'safora-ehs-state-v1';
 const THEME_KEY = 'safora-ehs-theme';
+const ONBOARDING_KEY = 'casevia-onboarding-complete';
 
 function loadInitialState(): SaforaState {
   try {
@@ -63,6 +66,14 @@ function loadInitialState(): SaforaState {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_KEY) !== 'true';
+    } catch {
+      return true;
+    }
+  });
   const [user, setUser] = useState<AuthSession | null>(loadActiveSession);
   const [state, setState] = useState<SaforaState>(loadInitialState);
   const [activeModule, setActiveModule] = useState<ModuleId>('dashboard');
@@ -340,6 +351,23 @@ export default function App() {
     openCapa: state.capa.filter((c) => c.status !== 'Closed').length,
     overdueTraining: state.training.filter((t) => t.status === 'Overdue').length,
   };
+
+  const handleCompleteOnboarding = () => {
+    try {
+      localStorage.setItem(ONBOARDING_KEY, 'true');
+    } catch {
+      // ignore storage errors
+    }
+    setShowOnboarding(false);
+  };
+
+  if (showSplash) {
+    return <SplashScreen onFinish={() => setShowSplash(false)} />;
+  }
+
+  if (showOnboarding) {
+    return <OnboardingView onComplete={handleCompleteOnboarding} />;
+  }
 
   if (!user) {
     return (
